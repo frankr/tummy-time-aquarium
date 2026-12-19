@@ -29,10 +29,7 @@
     overflow: auto; background: var(--panel-bg); color: var(--panel-fg); border-radius: 14px;
     padding: 16px 18px; font-size: 13px; line-height: 1.4; box-shadow: 0 10px 40px rgba(0,0,0,.45);
     box-sizing: border-box; }
-  body.clean #panel { display: none; }
-  /* While calibrating, park the panel in the middle so all four corner dots stay visible */
-  body.calibrating #panel { top: 50%; left: 50%; transform: translate(-50%, -50%); width: 380px; }
-  body.calibrating #panel .hide-when-cal { display: none; }
+  body.clean #panel, body.calibrating #panel { display: none; }
   #panel h1 { font-size: 17px; margin: 0 0 10px; }
   #panel h2 { font-size: 13px; margin: 16px 0 4px; color: var(--accent); font-weight: 600; }
   label { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 8px 0; }
@@ -42,10 +39,10 @@
   button { width: 100%; margin-top: 8px; padding: 9px 10px; border: 0; border-radius: 9px;
     background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 13px; cursor: pointer; }
   button.secondary { background: var(--control); color: var(--panel-fg); font-weight: 600; }
-  button:disabled { opacity: .6; cursor: default; }
+  button:disabled { opacity: .5; cursor: default; }
   button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  #preview { width: 100%; border-radius: 8px; background: #111; display: block; margin-top: 6px; cursor: crosshair; }
-  #status { margin-top: 10px; font-size: 12px; color: var(--ok); }
+  #preview { width: 100%; height: auto; border-radius: 8px; background: #111; display: block; margin-top: 6px; object-fit: contain; }
+  #status { margin-top: 8px; font-size: 13px; color: var(--ok); }
   #status.warn { color: var(--warn); }
   .hint { color: var(--panel-muted); font-size: 12px; margin: 4px 0; }
   .row { display: flex; gap: 8px; }
@@ -55,15 +52,38 @@
   #meterMark { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--warn); }
   kbd { background: var(--control); border-radius: 4px; padding: 0 5px; font-size: 11px; }
   #stage { touch-action: none; }
-  /* Phones: bigger touch targets, panel fits a landscape phone screen */
-  @media (pointer: coarse) {
-    #panel { width: min(340px, calc(100vw - 28px)); font-size: 14px; }
-    button { padding: 12px 10px; font-size: 14px; }
-    input[type=range] { width: 150px; }
-    input[type=checkbox] { width: 22px; height: 22px; }
-    select { padding: 8px; font-size: 14px; }
-    body.calibrating #panel { width: min(380px, 52vw); max-height: 76vh; padding: 10px 12px; }
+
+  /* Bar shown on top of the calibration screen */
+  #calBar { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    display: none; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 12px;
+    background: rgba(10, 28, 48, 0.85); color: var(--panel-fg); font-size: 15px; max-width: 62vw; box-sizing: border-box; }
+  body.calibrating #calBar { display: flex; }
+  #calBar button { width: auto; margin: 0; padding: 8px 12px; white-space: nowrap; }
+  #calMsg { flex: 1; }
+  #calSwatch { display: inline-block; width: .9em; height: .9em; border-radius: 50%; vertical-align: -1px; margin: 0 2px; }
+  #toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px;
+    background: rgba(10, 28, 48, 0.85); color: var(--panel-fg); font-size: 14px; opacity: 0; transition: opacity .6s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+
+  /* Phones and tablets: the controls take the whole screen in two columns, sized for fingers */
+  @media (pointer: coarse), (max-height: 520px) {
+    #panel { inset: 0; width: auto; max-height: none; border-radius: 0; font-size: 15px;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 12px max(14px, env(safe-area-inset-left));
+      display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; overflow: hidden; background: rgb(8, 22, 38); }
+    .pcol { overflow-y: auto; min-height: 0; }
+    #panel h1 { font-size: 18px; margin-bottom: 6px; }
+    #panel h2 { font-size: 14px; margin-top: 14px; }
+    #preview { max-height: 34vh; }
+    button { padding: 13px 10px; font-size: 15px; border-radius: 11px; }
+    #startBtn, #goBtn { font-size: 17px; }
+    input[type=range] { width: 45%; }
+    input[type=checkbox] { width: 24px; height: 24px; }
+    select { padding: 9px; font-size: 15px; max-width: 55%; }
     .desktop-only { display: none; }
+  }
+  @media (pointer: coarse) and (orientation: portrait), (max-height: 520px) and (orientation: portrait) {
+    #panel { grid-template-columns: 1fr; overflow-y: auto; display: block; }
+    .pcol { overflow: visible; }
   }
   @media (pointer: fine) { .touch-only { display: none; } }
 </style>
@@ -73,29 +93,30 @@
 <video id="video" playsinline muted></video>
 
 <div id="panel">
-  <h1>🐠 Tummy-Time Aquarium</h1>
+  <div class="pcol">
+    <h1>🐠 Tummy-Time Aquarium</h1>
+    <canvas id="preview" width="320" height="180" aria-label="Camera preview"></canvas>
+    <div id="status">Tap Start. On a computer, move the mouse over the water to test.</div>
+    <button id="startBtn">▶ Start</button>
+    <div class="row">
+      <button id="calBtn" class="secondary" disabled>Auto-calibrate</button>
+      <button id="pickBtn" class="secondary" disabled>Calibrate by tapping</button>
+    </div>
+    <button id="goBtn">🐟 Show the fish</button>
+    <p class="hint" id="calHint">Not calibrated yet.</p>
+    <p class="hint touch-only">While the fish are showing, <b>long-press</b> anywhere to come back here.</p>
+    <p class="hint desktop-only"><kbd>H</kbd> hide panel · <kbd>F</kbd> fullscreen · <kbd>C</kbd> calibrate · <kbd>Esc</kbd> cancel</p>
+  </div>
 
-  <div class="hide-when-cal">
-    <button id="startBtn">Start camera</button>
+  <div class="pcol">
+    <h2 style="margin-top:2px">Setup</h2>
+    <label>Camera <select id="cameraSel"><option value="">Back camera</option></select></label>
     <div class="row">
       <button id="fsBtn" class="secondary">Fullscreen</button>
-      <button id="hideBtn" class="secondary">Hide panel</button>
+      <button id="clearCalBtn" class="secondary">Clear calibration</button>
     </div>
-    <label>Camera <select id="cameraSel"><option value="">Default</option></select></label>
-  </div>
+    <label>Mirror camera (uncalibrated only) <input type="checkbox" id="mirror"></label>
 
-  <canvas id="preview" width="320" height="180" aria-label="Camera preview"></canvas>
-  <div id="status">Move the mouse (or a finger) over the water to test. Click or tap to splash.</div>
-
-  <h2>Line up camera and projector</h2>
-  <div class="row">
-    <button id="calBtn" class="secondary">Calibrate (C)</button>
-    <button id="clearCalBtn" class="secondary hide-when-cal">Clear</button>
-  </div>
-  <p class="hint" id="calHint">Not calibrated: the whole camera picture maps to the whole screen.</p>
-  <label class="hide-when-cal">Mirror camera (uncalibrated only) <input type="checkbox" id="mirror"></label>
-
-  <div class="hide-when-cal">
     <h2>Fish</h2>
     <label>How many <input type="range" id="fishCount" min="3" max="30" step="1"></label>
     <label>Size <input type="range" id="fishSize" min="0.5" max="2" step="0.05"></label>
@@ -105,18 +126,18 @@
     <h2>Slap detection</h2>
     <label>Slap threshold <input type="range" id="slapThresh" min="2" max="25" step="0.5"></label>
     <div id="meter"><div id="meterFill"></div><div id="meterMark"></div></div>
-    <p class="hint">Green bar = hand motion right now. A slap fires when it crosses the red line. Raise the threshold if fish scatter when she's just reaching.</p>
+    <p class="hint">Green bar = hand motion right now. A slap fires when it crosses the red line. Raise the threshold if fish scatter when baby is just reaching.</p>
 
     <h2>Look &amp; sound</h2>
     <label>Water glow <input type="range" id="bgGlow" min="0" max="1" step="0.05"></label>
     <label>Light under hand <input type="checkbox" id="handGlow"></label>
     <label>Show hand dots <input type="checkbox" id="showDots"></label>
     <label>Sound volume <input type="range" id="volume" min="0" max="1" step="0.05"></label>
-
-    <p class="hint touch-only" style="margin-top:14px">Panel hidden? <b>Long-press</b> anywhere on the water to bring it back.</p>
-    <p class="hint desktop-only" style="margin-top:14px"><kbd>H</kbd> hide panel · <kbd>F</kbd> fullscreen · <kbd>C</kbd> calibrate · <kbd>Esc</kbd> cancel</p>
   </div>
 </div>
+
+<div id="calBar"><span id="calMsg"></span><button id="calUndo" class="secondary">Undo</button><button id="calCancel" class="secondary">Cancel</button></div>
+<div id="toast"></div>
 
 <script type="module">
 // ---------- Settings ----------
@@ -202,31 +223,189 @@ function camToScreen(cx, cy) {
 }
 
 // ---------- Calibration ----------
+// The projector shows dots near the four corners; we find where each one lands in the camera picture.
+// Auto: light one dot at a time and look for what got brighter. Fallback: photograph the dots and tap them full-screen.
 const CAL_INSET = 0.1;
 const CAL_PROJ = [[CAL_INSET, CAL_INSET], [1 - CAL_INSET, CAL_INSET], [1 - CAL_INSET, 1 - CAL_INSET], [CAL_INSET, 1 - CAL_INSET]];
 const CAL_COLORS = ['#ff4d4d', '#ffd23f', '#3fd0ff', '#7dff6a'];
-let calibrating = false, calClicks = [];
+const CALIBRATED_MSG = 'Calibrated ✓ Put your hand on the blanket: fish should swim to it. Then tap "Show the fish".';
+let calibrating = false;
+let cal = null; // { mode: 'auto' | 'show' | 'pick', lit, picks, snap, drag, cancelled }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-function startCalibration() {
-  if (!video.srcObject) { setStatus('Start the camera first, then calibrate.', true); return; }
-  calibrating = true; calClicks = [];
+function beginCal(mode) {
+  if (calibrating) { endCalibration('Calibration cancelled.'); return false; }
+  if (!video.srcObject || video.readyState < 2) { setStatus('Tap Start first, then calibrate.', true); return false; }
+  calibrating = true; cal = { mode, lit: -1, picks: [] };
   document.body.classList.add('calibrating'); document.body.classList.remove('clean');
-  setStatus('In the camera preview, tap/click the centre of dot 1 (red).');
+  enterFullscreen();
+  return true;
 }
-function endCalibration() { calibrating = false; document.body.classList.remove('calibrating'); }
+function endCalibration(msg, warn = false) {
+  if (cal) cal.cancelled = true;
+  calibrating = false; cal = null;
+  document.body.classList.remove('calibrating', 'clean');
+  if (msg) setStatus(msg, warn);
+}
+const setCalMsg = html => { $('calMsg').innerHTML = html; };
 
-preview.addEventListener('click', e => {
-  if (!calibrating) return;
-  const r = preview.getBoundingClientRect();
-  calClicks.push([(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]);
-  const names = ['1 (red)', '2 (yellow)', '3 (blue)', '4 (green)'];
-  if (calClicks.length < 4) { setStatus(`Now tap/click the centre of dot ${names[calClicks.length]}.`); return; }
-  const cal = { cam: calClicks, proj: CAL_PROJ };
-  if (!solveHomography(cal.cam, cal.proj)) { setStatus('Those points didn\'t work. Try again (C).', true); endCalibration(); return; }
-  S.calib = cal; save(); rebuildHomography(); endCalibration();
-  setStatus('Calibrated! Wave your hand over the water to check.');
-});
-$('calBtn').addEventListener('click', () => calibrating ? endCalibration() : startCalibration());
+// The four camera points must form a sensible (convex, not tiny) shape
+function quadOk(p) {
+  let sign = 0, area = 0;
+  for (let i = 0; i < 4; i++) {
+    const [ax, ay] = p[i], [bx, by] = p[(i + 1) % 4], [cx, cy] = p[(i + 2) % 4];
+    const cr = (bx - ax) * (cy - by) - (by - ay) * (cx - bx);
+    if (Math.abs(cr) < 1e-6 || (sign && Math.sign(cr) !== sign)) return false;
+    sign = Math.sign(cr); area += ax * by - bx * ay;
+  }
+  return Math.abs(area) / 2 > 0.004;
+}
+function saveCal(pts) {
+  if (!quadOk(pts) || !solveHomography(pts, CAL_PROJ)) return false;
+  S.calib = { cam: pts, proj: CAL_PROJ }; save(); rebuildHomography(); return true;
+}
+
+// Grab the camera picture as brightness values at low resolution
+const grabCv = document.createElement('canvas'), grabCtx = grabCv.getContext('2d', { willReadFrequently: true });
+function grabLuma() {
+  const w = 320, h = Math.max(1, Math.round(w * video.videoHeight / video.videoWidth));
+  if (grabCv.width !== w || grabCv.height !== h) { grabCv.width = w; grabCv.height = h; }
+  grabCtx.drawImage(video, 0, 0, w, h);
+  const d = grabCtx.getImageData(0, 0, w, h).data, px = new Float32Array(w * h);
+  for (let i = 0, j = 0; j < px.length; i += 4, j++) px[j] = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+  return { w, h, px };
+}
+async function grabAvg(n = 2) {
+  const acc = grabLuma();
+  for (let k = 1; k < n; k++) { await sleep(70); const g = grabLuma(); for (let i = 0; i < acc.px.length; i++) acc.px[i] += g.px[i]; }
+  for (let i = 0; i < acc.px.length; i++) acc.px[i] /= n;
+  return acc;
+}
+function boxBlur(src, w, h, R) {
+  const tmp = new Float32Array(src.length), out = new Float32Array(src.length);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let s = 0, c = 0; for (let k = -R; k <= R; k++) { const xx = x + k; if (xx >= 0 && xx < w) { s += src[y * w + xx]; c++; } }
+    tmp[y * w + x] = s / c;
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let s = 0, c = 0; for (let k = -R; k <= R; k++) { const yy = y + k; if (yy >= 0 && yy < h) { s += tmp[yy * w + x]; c++; } }
+    out[y * w + x] = s / c;
+  }
+  return out;
+}
+// Where did the picture get brighter between the "off" and "on" frames? Returns normalized [x, y] or null.
+function findSpot(off, on) {
+  const { w, h } = on, d = new Float32Array(w * h);
+  for (let i = 0; i < d.length; i++) d[i] = Math.max(0, on.px[i] - off.px[i]);
+  const b = boxBlur(d, w, h, 2);
+  let max = 0, mi = 0; for (let i = 0; i < b.length; i++) if (b[i] > max) { max = b[i]; mi = i; }
+  if (max < 15) return null;
+  const mx = mi % w, my = (mi / w) | 0, rad = Math.round(w * 0.1), thr = max * 0.5;
+  let sx = 0, sy = 0, sw = 0;
+  for (let y = Math.max(0, my - rad); y <= Math.min(h - 1, my + rad); y++)
+    for (let x = Math.max(0, mx - rad); x <= Math.min(w - 1, mx + rad); x++) {
+      const v = b[y * w + x] - thr; if (v > 0) { sx += x * v; sy += y * v; sw += v; }
+    }
+  return sw ? [(sx / sw + 0.5) / w, (sy / sw + 0.5) / h] : null;
+}
+
+async function autoCalibrate() {
+  if (!beginCal('auto')) return;
+  const me = cal;
+  $('calUndo').style.display = 'none';
+  setCalMsg('Finding the dots… keep the camera still');
+  await sleep(900);
+  const pts = [];
+  for (let i = 0; i < 4; i++) {
+    if (me.cancelled) return;
+    me.lit = -1; await sleep(450); const off = await grabAvg(2);
+    if (me.cancelled) return;
+    me.lit = i; await sleep(650); const on = await grabAvg(2);
+    if (me.cancelled) return;
+    const p = findSpot(off, on);
+    if (!p) return endCalibration(`Couldn't see dot ${i + 1}. Check the camera sees the whole projected picture and the room is dim, then try again or use "Calibrate by tapping".`, true);
+    pts.push(p); me.picks = pts.slice();
+  }
+  if (!saveCal(pts)) return endCalibration('The dots turned up in odd places. Try again, or use "Calibrate by tapping".', true);
+  endCalibration(CALIBRATED_MSG);
+}
+
+async function pickCalibrate() {
+  if (!beginCal('show')) return;
+  const me = cal;
+  $('calUndo').style.display = 'none';
+  setCalMsg('Taking a photo of the dots…');
+  await sleep(1600);
+  if (me.cancelled) return;
+  const snap = document.createElement('canvas'); snap.width = video.videoWidth; snap.height = video.videoHeight;
+  snap.getContext('2d').drawImage(video, 0, 0);
+  Object.assign(me, { mode: 'pick', snap, picks: [] });
+  $('calUndo').style.display = '';
+  updatePickMsg();
+}
+function updatePickMsg() {
+  const i = cal.picks.length;
+  setCalMsg(`Tap dot ${i + 1} <span id="calSwatch" style="background:${CAL_COLORS[i]}"></span> in the photo (drag to fine-tune)`);
+  $('calUndo').disabled = i === 0;
+}
+function pickFit() { // where the photo sits on screen
+  const sw = cal.snap.width, sh = cal.snap.height, k = Math.min(W / sw, H / sh);
+  return { x: (W - sw * k) / 2, y: (H - sh * k) / 2, w: sw * k, h: sh * k };
+}
+function commitPick(x, y) {
+  const f = pickFit(), u = (x - f.x) / f.w, v = (y - f.y) / f.h;
+  if (u < 0 || u > 1 || v < 0 || v > 1) return;
+  cal.picks.push([u, v]);
+  if (cal.picks.length < 4) return updatePickMsg();
+  if (!saveCal(cal.picks)) return endCalibration('Those points didn\'t work. Tap the dots in order 1, 2, 3, 4. Try again.', true);
+  endCalibration(CALIBRATED_MSG);
+}
+
+function drawCalibration() {
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const r = UNIT * 0.045;
+  if (cal.mode === 'auto') {
+    if (cal.lit >= 0) { const [x, y] = CAL_PROJ[cal.lit]; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x * W, y * H, UNIT * 0.06, 0, Math.PI * 2); ctx.fill(); }
+    return;
+  }
+  if (cal.mode === 'show') {
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath();
+    CAL_PROJ.forEach(([x, y], i) => i ? ctx.lineTo(x * W, y * H) : ctx.moveTo(x * W, y * H)); ctx.closePath(); ctx.stroke();
+    CAL_PROJ.forEach(([x, y], i) => {
+      ctx.fillStyle = CAL_COLORS[i]; ctx.beginPath(); ctx.arc(x * W, y * H, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#000'; ctx.font = `bold ${Math.round(r)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(i + 1), x * W, y * H);
+    });
+    ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+    return;
+  }
+  // pick: the photo, the points tapped so far, and a magnifier under the finger
+  const f = pickFit();
+  ctx.drawImage(cal.snap, f.x, f.y, f.w, f.h);
+  const mark = (x, y, color, label) => {
+    ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.moveTo(x - 16, y); ctx.lineTo(x + 16, y); ctx.moveTo(x, y - 16); ctx.lineTo(x, y + 16); ctx.stroke();
+    if (label) { ctx.fillStyle = color; ctx.font = 'bold 15px system-ui'; ctx.fillText(label, x + 14, y - 12); }
+  };
+  cal.picks.forEach(([u, v], i) => mark(f.x + u * f.w, f.y + v * f.h, CAL_COLORS[i], String(i + 1)));
+  if (cal.drag) {
+    const { x, y } = cal.drag, R = Math.min(95, UNIT * 0.24), Z = 3, color = CAL_COLORS[cal.picks.length];
+    let lx = x - R * 1.35, ly = y - R * 1.35;
+    if (lx < R + 4) lx = x + R * 1.35; if (ly < R + 4) ly = y + R * 1.35;
+    const k = cal.snap.width / f.w, sx = (x - f.x) * k, sy = (y - f.y) * k, sr = R / Z * k;
+    ctx.save(); ctx.beginPath(); ctx.arc(lx, ly, R, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = '#000'; ctx.fillRect(lx - R, ly - R, R * 2, R * 2);
+    ctx.drawImage(cal.snap, sx - sr, sy - sr, sr * 2, sr * 2, lx - R, ly - R, R * 2, R * 2);
+    ctx.restore();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(lx, ly, R, 0, Math.PI * 2); ctx.stroke();
+    mark(lx, ly, color); mark(x, y, color);
+  }
+}
+
+$('calBtn').addEventListener('click', autoCalibrate);
+$('pickBtn').addEventListener('click', pickCalibrate);
+$('calUndo').addEventListener('click', () => { if (cal && cal.mode === 'pick' && cal.picks.length) { cal.picks.pop(); updatePickMsg(); } });
+$('calCancel').addEventListener('click', () => endCalibration('Calibration cancelled.'));
 $('clearCalBtn').addEventListener('click', () => { S.calib = null; save(); rebuildHomography(); setStatus('Calibration cleared.'); });
 
 // ---------- Sound ----------
@@ -670,24 +849,30 @@ function updateTracks(results, now) {
   meterLevel = Math.max(e, meterLevel * 0.85);
 }
 
-// Mouse test: move = hand, click = slap
-stage.addEventListener('pointermove', e => {
-  const now = performance.now();
-  if (!mouseHand) mouseHand = { x: e.clientX, y: e.clientY, r: UNIT * 0.06, energy: 0 };
-  mouseHand.x = e.clientX; mouseHand.y = e.clientY; mouseHand.seen = now;
-});
+// Mouse or finger: move = hand, tap = slap, long-press = bring the controls back. During tap-calibration: pick a dot.
 let pressTimer = null, pressAt = null;
+const cancelPress = () => { clearTimeout(pressTimer); pressTimer = null; };
 stage.addEventListener('pointerdown', e => {
+  if (calibrating) {
+    if (cal && cal.mode === 'pick') { cal.drag = { x: e.clientX, y: e.clientY }; try { stage.setPointerCapture(e.pointerId); } catch {} }
+    return;
+  }
   audio(); splash(e.clientX, e.clientY);
-  pressAt = [e.clientX, e.clientY]; clearTimeout(pressTimer);
-  // Long-press (phones have no H key): bring the panel back
-  pressTimer = setTimeout(() => { document.body.classList.remove('clean'); pressTimer = null; }, 800);
+  pressAt = [e.clientX, e.clientY]; cancelPress();
+  pressTimer = setTimeout(() => { pressTimer = null; document.body.classList.remove('clean'); }, 700);
 });
 stage.addEventListener('pointermove', e => {
-  if (pressTimer && pressAt && Math.hypot(e.clientX - pressAt[0], e.clientY - pressAt[1]) > 30) { clearTimeout(pressTimer); pressTimer = null; }
+  if (calibrating) { if (cal && cal.drag) cal.drag = { x: e.clientX, y: e.clientY }; return; }
+  if (!mouseHand) mouseHand = { x: e.clientX, y: e.clientY, r: UNIT * 0.06, energy: 0 };
+  mouseHand.x = e.clientX; mouseHand.y = e.clientY; mouseHand.seen = performance.now();
+  if (pressTimer && pressAt && Math.hypot(e.clientX - pressAt[0], e.clientY - pressAt[1]) > 30) cancelPress();
 });
-for (const ev of ['pointerup', 'pointercancel']) stage.addEventListener(ev, () => { clearTimeout(pressTimer); pressTimer = null; });
-stage.addEventListener('pointerleave', () => { mouseHand = null; clearTimeout(pressTimer); pressTimer = null; });
+stage.addEventListener('pointerup', () => {
+  cancelPress();
+  if (calibrating && cal && cal.drag) { const { x, y } = cal.drag; cal.drag = null; commitPick(x, y); }
+});
+stage.addEventListener('pointercancel', () => { cancelPress(); if (cal) cal.drag = null; });
+stage.addEventListener('pointerleave', () => { mouseHand = null; cancelPress(); });
 
 // ---------- Camera + MediaPipe ----------
 let landmarker = null, lastVideoTime = -1;
@@ -716,6 +901,7 @@ async function listCameras() {
 async function startCamera() {
   audio();
   const btn = $('startBtn'); btn.disabled = true;
+  setStatus('Starting the camera…');
   try {
     if (video.srcObject) video.srcObject.getTracks().forEach(t => t.stop());
     const constraints = { video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false };
@@ -729,16 +915,19 @@ async function startCamera() {
     await listCameras();
     const id = stream.getVideoTracks()[0].getSettings().deviceId; if (id) $('cameraSel').value = id;
     preview.height = Math.round(preview.width * video.videoHeight / video.videoWidth);
+    $('calBtn').disabled = $('pickBtn').disabled = false;
     if (!landmarker) await loadLandmarker();
-    btn.textContent = 'Restart camera';
-    setStatus(S.calib ? 'Tracking hands. Tap "Hide panel" (or press H) when ready.' : 'Tracking hands. Next: Calibrate so fish line up with the floor.');
+    btn.textContent = 'Restart camera'; btn.classList.add('secondary');
+    setStatus(S.calib
+      ? 'Ready. Wave a hand over the blanket to check, then tap "Show the fish".'
+      : 'Camera on. Aim it so it sees the whole projected picture, dim the room, then tap Auto-calibrate.');
   } catch (err) {
     console.error(err);
     const insecure = !window.isSecureContext ? ' (the camera needs https:// or localhost)' : '';
     setStatus('Camera or hand tracker failed: ' + (err.message || err) + insecure, true);
   } finally { btn.disabled = false; }
 }
-$('startBtn').addEventListener('click', startCamera);
+$('startBtn').addEventListener('click', () => { enterFullscreen(); startCamera(); });
 $('cameraSel').addEventListener('change', e => { S.cameraId = e.target.value; save(); if (video.srcObject) startCamera(); });
 
 function detect(now) {
@@ -760,7 +949,7 @@ function drawPreview(now) {
     for (const p of t.lm) { pctx.beginPath(); pctx.arc(p.x * pw, p.y * ph, 2.2, 0, Math.PI * 2); pctx.fill(); }
   }
 
-  const pts = calibrating ? calClicks : (S.calib ? S.calib.cam : []);
+  const pts = S.calib ? S.calib.cam : [];
   if (pts.length) {
     pctx.strokeStyle = '#ffcf5c'; pctx.lineWidth = 2; pctx.beginPath();
     pts.forEach(([x, y], i) => i ? pctx.lineTo(x * pw, y * ph) : pctx.moveTo(x * pw, y * ph));
@@ -773,27 +962,13 @@ function drawPreview(now) {
   mark.style.left = (S.slapThresh / maxE * 100) + '%';
 }
 
-function drawCalibrationTargets() {
-  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath();
-  CAL_PROJ.forEach(([x, y], i) => i ? ctx.lineTo(x * W, y * H) : ctx.moveTo(x * W, y * H)); ctx.closePath(); ctx.stroke();
-  CAL_PROJ.forEach(([x, y], i) => {
-    const done = i < calClicks.length, r = UNIT * 0.035;
-    ctx.fillStyle = CAL_COLORS[i]; ctx.globalAlpha = done ? 0.35 : 1;
-    ctx.beginPath(); ctx.arc(x * W, y * H, r, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#000'; ctx.font = `bold ${Math.round(r)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(String(i + 1), x * W, y * H); ctx.globalAlpha = 1;
-  });
-  ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
-}
-
 // ---------- Main loop ----------
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   detect(now);
 
-  if (calibrating) { drawCalibrationTargets(); drawPreview(now); requestAnimationFrame(frame); return; }
+  if (calibrating && cal) { drawCalibration(); requestAnimationFrame(frame); return; }
 
   const t = now / 1000, hands = handsNow(now);
   drawWater(t);
@@ -855,14 +1030,17 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // ---------- Phone helpers: fullscreen, landscape, keep screen on ----------
-async function toggleFullscreen() {
-  audio();
-  if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
-  try {
-    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-    try { await screen.orientation.lock('landscape'); } catch {}
-  } catch {}
-  keepAwake();
+const isTouch = matchMedia('(pointer: coarse)').matches;
+function enterFullscreen(force = false) {
+  // Phones: go fullscreen + landscape automatically. Computers: only when asked (the window may still need moving to the projector).
+  if ((!isTouch && !force) || document.fullscreenElement || !document.documentElement.requestFullscreen) return;
+  document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+    .then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}))
+    .catch(() => {});
+}
+function toggleFullscreen() {
+  audio(); keepAwake();
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else enterFullscreen(true);
 }
 let wakeLock = null;
 async function keepAwake() {
@@ -870,17 +1048,28 @@ async function keepAwake() {
   try { wakeLock = await navigator.wakeLock.request('screen'); } catch {}
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && video.srcObject) keepAwake(); });
+let toastTimer = null;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+function showFish() {
+  audio(); enterFullscreen(); keepAwake();
+  document.body.classList.add('clean');
+  toast(isTouch ? 'Long-press anywhere to open the controls' : 'Press H to open the controls');
+}
 $('fsBtn').addEventListener('click', toggleFullscreen);
-$('hideBtn').addEventListener('click', () => { document.body.classList.add('clean'); keepAwake(); });
+$('goBtn').addEventListener('click', showFish);
 
 // ---------- Keys ----------
 window.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT') return;
   const k = e.key.toLowerCase();
-  if (k === 'h') document.body.classList.toggle('clean');
+  if (k === 'escape' && calibrating) { endCalibration('Calibration cancelled.'); return; }
+  if (calibrating) return;
+  if (k === 'h') document.body.classList.contains('clean') ? document.body.classList.remove('clean') : showFish();
   else if (k === 'f') toggleFullscreen();
-  else if (k === 'c') calibrating ? endCalibration() : startCalibration();
-  else if (k === 'escape' && calibrating) { endCalibration(); setStatus('Calibration cancelled.'); }
+  else if (k === 'c') autoCalibrate();
 });
 </script>
 </body>

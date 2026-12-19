@@ -22,11 +22,21 @@ Open http://localhost:8001 in Chrome. Drag the window onto the projector, press 
 
 You can try it with no camera: moving the mouse over the water acts like a hand, and clicking makes a splash.
 
+## Run it from an Android phone
+
+The phone does everything: its back camera watches baby's hands and its screen is mirrored to the projector.
+
+1. Connect the phone to the projector (USB-C to HDMI adapter, or screen casting). On Samsung, turn off DeX: *Settings → Connected devices → Samsung DeX → Auto start when HDMI is connected*, so the screen is mirrored.
+2. Open https://frankr.github.io/tummy-time-aquarium/ in Chrome. The camera only works over https.
+3. Turn the phone sideways and tap **Start**. It goes fullscreen, keeps the screen on and opens the back camera.
+4. Mount the phone so the camera sees the whole projected picture. Dim the room and tap **Auto-calibrate**. The dots flash one at a time while the app finds them. If that fails, use **Calibrate by tapping**: it takes a photo of the dots and you tap each one (hold and drag to fine-tune with the magnifier).
+5. Tap **Show the fish**. Long-press anywhere to bring the controls back.
+
 ## Set up (once per room layout)
 
 1. **Aim the projector** at the floor in front of where she'll lie. Mount it high and pointing down, from behind or beside baby, so the beam lands on the blanket and not in baby's eyes.
 2. **Aim the webcam** at the same patch of floor. Higher and more top-down is better. It should see the whole projected area.
-3. **Calibrate:** press **C**. Four numbered coloured dots appear on the floor. In the camera preview, click the centre of dot 1, 2, 3 and then 4. Now the fish line up with real hands on the blanket.
+3. **Calibrate:** press **C** (Auto-calibrate). The projector flashes a dot in each corner and the camera finds them. If that fails, use **Calibrate by tapping** and click the four dots in the photo. Now the fish line up with real hands on the blanket.
 4. **Test it:** put your hand on the blanket. Fish should come to it. Slap the blanket and they should scatter. Turn on **Show hand dots** to see where the program thinks your hand is.
 5. **Tune the slap:** watch the bar under *Slap detection* as you reach and slap. Put the red line above where gentle reaching gets to and below where a slap gets to.
 6. Press **H** to hide the panel.
