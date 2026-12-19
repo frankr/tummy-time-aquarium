@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Tummy-Time Aquarium</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐟</text></svg>">
 <style>
@@ -104,6 +106,7 @@
     </div>
     <button id="goBtn">🐟 Show the fish</button>
     <p class="hint" id="calHint">Not calibrated yet.</p>
+    <p class="hint touch-only" id="installHint">Tip: Chrome menu ⋮ → <b>Add to Home screen</b> (or Install app) to always open fullscreen.</p>
     <p class="hint touch-only">While the fish are showing, <b>long-press</b> anywhere to come back here.</p>
     <p class="hint desktop-only"><kbd>H</kbd> hide panel · <kbd>F</kbd> fullscreen · <kbd>C</kbd> calibrate · <kbd>Esc</kbd> cancel</p>
   </div>
@@ -1031,6 +1034,7 @@ requestAnimationFrame(frame);
 
 // ---------- Phone helpers: fullscreen, landscape, keep screen on ----------
 const isTouch = matchMedia('(pointer: coarse)').matches;
+if (matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) $('installHint').style.display = 'none';
 function enterFullscreen(force = false) {
   // Phones: go fullscreen + landscape automatically. Computers: only when asked (the window may still need moving to the projector).
   if ((!isTouch && !force) || document.fullscreenElement || !document.documentElement.requestFullscreen) return;
